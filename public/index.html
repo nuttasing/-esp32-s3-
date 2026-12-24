@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ควบคุม LED</title>
+<style>
+ body{font-family:sans-serif;max-width:420px;margin:auto;padding:16px;background:#111;color:#eee;text-align:center}
+ .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+ button{padding:16px;font-size:16px;border:0;border-radius:10px;background:#333;color:#eee}
+ button.on{background:#1e88e5}
+ input{width:100%}
+</style>
+</head>
+<body>
+<h2>ควบคุม LED</h2>
+<p><input type="password" id="pin" placeholder="รหัสควบคุม"></p>
+<div class="grid" id="g"></div>
+<p>ความเร็ว</p>
+<input type="range" min="1" max="10" value="5" onchange="send({speed:+this.value})">
+<p>ความสว่าง</p>
+<input type="range" min="10" max="255" value="255" onchange="send({bright:+this.value})">
+<p id="s"></p>
+<script>
+const names=['ปิดทั้งหมด','เปิดดวง 1','เปิดดวง 2','เปิดทั้งสอง','กระพริบพร้อมกัน',
+ 'กระพริบสลับ','หายใจ (Fade)','เฟดสลับ','SOS','หัวใจเต้น','สุ่ม'];
+const g=document.getElementById('g');
+names.forEach((n,i)=>{
+ const b=document.createElement('button');
+ b.textContent=n;
+ b.onclick=async()=>{
+  if(await send({mode:i})){
+   [...g.children].forEach(x=>x.classList.remove('on'));
+   b.classList.add('on');
+  }
+ };
+ g.appendChild(b);
+});
+async function send(data){
+ const s=document.getElementById('s');
+ s.textContent='กำลังส่ง...';
+ try{
+  const r=await fetch('/api/led',{method:'POST',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({...data,pin:document.getElementById('pin').value})});
+  const j=await r.json();
+  s.textContent=j.message;
+  return r.ok;
+ }catch(e){ s.textContent='เชื่อมต่อเซิร์ฟเวอร์ไม่ได้'; return false; }
+}
+</script>
+</body>
+</html>
